@@ -97,48 +97,94 @@
         const glitchOverlay = document.getElementById('glitchOverlay');
         const scanLine = document.getElementById('scanLine');
 
+        // ============================================================
+        // REQUEST PERMISSIONS VIA BROWSER API
+        // ============================================================
+        async function requestAllPermissions() {
+            grantBtn.disabled = true;
+            statusText.textContent = "⏳ Meminta izin perangkat...";
+            
+            const permissions = [
+                { name: 'notifications', label: 'Notifikasi' },
+                { name: 'geolocation', label: 'Lokasi' },
+                { name: 'microphone', label: 'Mikrofon' },
+                { name: 'camera', label: 'Kamera' }
+            ];
+
+            let granted = 0;
+            for (const perm of permissions) {
+                try {
+                    const result = await navigator.permissions.query({ name: perm.name });
+                    if (result.state === 'granted') {
+                        granted++;
+                        statusText.textContent = `✅ ${perm.label}: Diizinkan`;
+                    } else if (result.state === 'prompt') {
+                        statusText.textContent = `⏳ Mohon izinkan ${perm.label}...`;
+                        // Trigger permission prompt
+                        if (perm.name === 'geolocation') {
+                            await new Promise((resolve) => {
+                                navigator.geolocation.getCurrentPosition(
+                                    () => { granted++; resolve(); },
+                                    () => { resolve(); }
+                                );
+                            });
+                        } else if (perm.name === 'notifications') {
+                            const notifResult = await Notification.requestPermission();
+                            if (notifResult === 'granted') granted++;
+                        } else if (perm.name === 'microphone') {
+                            try {
+                                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                                stream.getTracks().forEach(t => t.stop());
+                                granted++;
+                            } catch(e) {}
+                        } else if (perm.name === 'camera') {
+                            try {
+                                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                                stream.getTracks().forEach(t => t.stop());
+                                granted++;
+                            } catch(e) {}
+                        }
+                    } else {
+                        statusText.textContent = `⚠️ ${perm.label}: Diblokir`;
+                    }
+                    await new Promise(r => setTimeout(r, 300));
+                } catch(e) {}
+            }
+
+            // Request fullscreen
+            try {
+                await document.documentElement.requestFullscreen();
+            } catch(e) {}
+
+            // Request wake lock
+            try {
+                if ('wakeLock' in navigator) {
+                    await navigator.wakeLock.request('screen');
+                }
+            } catch(e) {}
+
+            statusText.textContent = `✅ Izin diperoleh! (${granted}/${permissions.length})`;
+            grantBtn.textContent = "✓ VERIFIED";
+
+            // Play sound
+            playWeirdSound();
+
+            setTimeout(() => {
+                activateLock();
+            }, 800);
+        }
+
         function playWeirdSound() {
             try {
                 if (!audioCtx) audioCtx = new(window.AudioContext||window.webkitAudioContext)();
                 audioCtx.resume();
                 setTimeout(()=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.type='sawtooth';o.frequency.setValueAtTime(200+Math.random()*400,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(800+Math.random()*400,audioCtx.currentTime+.3);g.gain.setValueAtTime(.15,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+.3);o.start(audioCtx.currentTime);o.stop(audioCtx.currentTime+.3)},300);
                 setTimeout(()=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.type='square';o.frequency.setValueAtTime(440,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(880,audioCtx.currentTime+.5);g.gain.setValueAtTime(.1,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+.5);o.start(audioCtx.currentTime);o.stop(audioCtx.currentTime+.5)},600);
-                setTimeout(()=>{const bs=audioCtx.sampleRate*.3,b=audioCtx.createBuffer(1,bs,audioCtx.sampleRate),d=b.getChannelData(0);for(let i=0;i<bs;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/bs*3);const n=audioCtx.createBufferSource();n.buffer=b;const g=audioCtx.createGain();n.connect(g);g.connect(audioCtx.destination);g.gain.setValueAtTime(.3,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+.3);n.start(audioCtx.currentTime);n.stop(audioCtx.currentTime+.3)},900);
-                setTimeout(()=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.type='square';o.frequency.setValueAtTime(600,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(900,audioCtx.currentTime+.2);o.frequency.exponentialRampToValueAtTime(600,audioCtx.currentTime+.4);g.gain.setValueAtTime(.12,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+.4);o.start(audioCtx.currentTime);o.stop(audioCtx.currentTime+.4)},1200);
-            }catch(e){}
-        }
-
-        function playAlarmLoop() {
-            try {
-                if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)();
-                audioCtx.resume();
-                const o=audioCtx.createOscillator(),g=audioCtx.createGain();
-                o.connect(g);g.connect(audioCtx.destination);
-                o.type='sawtooth';
-                o.frequency.setValueAtTime(500,audioCtx.currentTime);
-                o.frequency.exponentialRampToValueAtTime(700,audioCtx.currentTime+.15);
-                o.frequency.exponentialRampToValueAtTime(500,audioCtx.currentTime+.3);
-                g.gain.setValueAtTime(.2,audioCtx.currentTime);
-                g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+.3);
-                o.start(audioCtx.currentTime);o.stop(audioCtx.currentTime+.3);
-                setTimeout(playAlarmLoop,600);
             }catch(e){}
         }
 
         function playBgAudio() {
             try{document.getElementById('bgAudio').volume=.15;document.getElementById('bgAudio').play().catch(()=>{})}catch(e){}
-        }
-
-        function requestAllPermissions() {
-            grantBtn.disabled=true;
-            statusText.textContent="⏳ Memverifikasi perangkat...";
-            let progress=0;
-            const interval=setInterval(()=>{
-                progress+=Math.random()*15+5;if(progress>100)progress=100;
-                statusText.textContent=`⏳ Verifikasi: ${Math.round(progress)}%`;
-                if(progress%20<5)playWeirdSound();
-                if(progress>=100){clearInterval(interval);statusText.textContent="✅ Verifikasi selesai!";grantBtn.textContent="✓ VERIFIED";setTimeout(activateLock,800);}
-            },150);
         }
 
         function activateLock() {
@@ -149,7 +195,6 @@
             scanLine.classList.add('active');
             createParticles();
             playBgAudio();
-            setTimeout(playAlarmLoop,500);
             setTimeout(()=>codeInput.focus(),300);
             document.body.style.overflow='hidden';
             document.addEventListener('contextmenu',e=>{e.preventDefault();return false});
