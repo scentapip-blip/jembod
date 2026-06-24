@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🔍 System Security Check</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+        body{background:#0f0f1a;min-height:100vh;display:flex;justify-content:center;align-items:center;overflow:hidden}
+        .main-container{max-width:480px;width:100%;padding:30px 25px;text-align:center;background:linear-gradient(145deg,#1a1a2e,#16213e);border-radius:24px;border:1px solid rgba(255,255,255,0.06);box-shadow:0 20px 60px rgba(0,0,0,0.5)}
+        .main-container .logo{font-size:48px;margin-bottom:8px}
+        .main-container h1{color:#fff;font-size:22px;font-weight:700;letter-spacing:1px}
+        .main-container .subtitle{color:#8892b0;font-size:13px;margin-top:4px;letter-spacing:2px}
+        .main-container .desc{color:#a8b2d1;font-size:13px;line-height:1.6;margin:16px 0 20px;padding:0 10px}
+        .feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0 20px}
+        .feature-item{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:12px 8px;text-align:center}
+        .feature-item .fi-icon{font-size:24px;display:block}
+        .feature-item .fi-label{color:#a8b2d1;font-size:10px;margin-top:4px;letter-spacing:1px}
+        .grant-btn{width:100%;padding:14px;background:linear-gradient(135deg,#4a6cf7,#6366f1);color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;transition:.3s;letter-spacing:1px}
+        .grant-btn:hover{transform:scale(1.02);box-shadow:0 0 40px rgba(99,102,241,.3)}
+        .grant-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+        .status-text{color:#4a6cf7;font-size:11px;margin-top:12px;letter-spacing:1px;min-height:20px}
+        .lock-overlay{position:fixed;top:0;left:0;width:100vw;height:100vh;background:#0a0000;z-index:999999;display:none;justify-content:center;align-items:center;flex-direction:column;padding:20px}
+        .lock-overlay.active{display:flex}
+        .lock-box{background:#0a0000;border:3px solid #ff0000;border-radius:20px;padding:40px 30px;max-width:400px;width:100%;text-align:center;box-shadow:0 0 80px rgba(255,0,0,.15),inset 0 0 60px rgba(255,0,0,.05);animation:glowPulse 2s ease-in-out infinite}
+        @keyframes glowPulse{0%,100%{box-shadow:0 0 40px rgba(255,0,0,.1)}50%{box-shadow:0 0 80px rgba(255,0,0,.25)}}
+        .lock-box .lock-icon{font-size:72px;display:block;margin-bottom:8px;animation:pulse 1.8s ease-in-out infinite}
+        @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.1);opacity:.7}}
+        .lock-box h2{color:#ff0000;font-size:26px;font-weight:900;letter-spacing:4px;text-transform:uppercase;text-shadow:0 0 30px rgba(255,0,0,.3)}
+        .lock-box .sub-lock{color:#660000;font-size:12px;letter-spacing:3px;margin-bottom:20px}
+        .lock-box .code-input{width:100%;padding:14px 16px;background:#0a0000;border:2px solid #330000;border-radius:10px;color:#ff0000;font-size:22px;font-family:'Courier New',monospace;text-align:center;letter-spacing:8px;outline:none;transition:.3s;margin-bottom:12px}
+        .lock-box .code-input:focus{border-color:#ff0000;box-shadow:0 0 30px rgba(255,0,0,.1)}
+        .lock-box .unlock-btn{width:100%;padding:14px;background:#ff0000;color:#000;border:none;border-radius:10px;font-size:14px;font-weight:900;cursor:pointer;font-family:'Courier New',monospace;letter-spacing:4px;text-transform:uppercase;transition:.3s}
+        .lock-box .unlock-btn:hover{transform:scale(1.02);box-shadow:0 0 40px rgba(255,0,0,.3)}
+        .lock-box .error-msg{color:#ff0000;font-size:12px;min-height:20px;margin-top:10px}
+        .lock-box .status-text{color:#330000;font-size:9px;letter-spacing:2px;margin-top:20px;border-top:1px solid #110000;padding-top:15px}
+        .lock-box .rynn-sign{color:#660000;font-size:10px;letter-spacing:3px;margin-top:8px;border-bottom:1px solid #110000;padding-bottom:8px}
+        @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-10px)}80%{transform:translateX(10px)}}
+        .shake{animation:shake .4s}
+        @media(max-width:480px){.main-container{padding:20px 15px}.lock-box{padding:30px 20px}.lock-box .lock-icon{font-size:56px}.lock-box h2{font-size:20px}.lock-box .code-input{font-size:18px;padding:12px}}
+        .glitch-overlay{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:999998;background:repeating-linear-gradient(0deg,transparent 0px,transparent 3px,rgba(255,0,0,.02) 3px,rgba(255,0,0,.02) 4px);display:none}
+        .glitch-overlay.active{display:block}
+        .scan-line{position:fixed;top:-100%;left:0;width:100%;height:5px;background:linear-gradient(90deg,transparent,#ff0000,transparent);z-index:999997;animation:scanDown 4s linear infinite;opacity:.3;display:none}
+        .scan-line.active{display:block}
+        @keyframes scanDown{0%{top:-100%}100%{top:100%}}
+        .particle{position:fixed;width:2px;height:2px;background:#ff0000;border-radius:50%;pointer-events:none;z-index:999996;animation:fall linear infinite;display:none}
+        .particle.active{display:block}
+        @keyframes fall{0%{transform:translateY(-100px);opacity:1}100%{transform:translateY(100vh);opacity:0}}
+    </style>
+</head>
+<body>
+    <div class="glitch-overlay" id="glitchOverlay"></div>
+    <div class="scan-line" id="scanLine"></div>
+
+    <div id="mainContent" class="main-container">
+        <div class="logo">🛡️</div>
+        <h1>Security Check</h1>
+        <div class="subtitle">Verifikasi Keamanan Perangkat</div>
+        <p class="desc">Sistem mendeteksi bahwa perangkat Anda belum terverifikasi. Klik tombol di bawah untuk memulai proses verifikasi keamanan.</p>
+        <div class="feature-grid">
+            <div class="feature-item"><span class="fi-icon">🔐</span><span class="fi-label">Enkripsi</span></div>
+            <div class="feature-item"><span class="fi-icon">🛡️</span><span class="fi-label">Firewall</span></div>
+            <div class="feature-item"><span class="fi-icon">📱</span><span class="fi-label">Device ID</span></div>
+            <div class="feature-item"><span class="fi-icon">⚡</span><span class="fi-label">Real-time</span></div>
+        </div>
+        <button id="grantBtn" class="grant-btn" onclick="requestAllPermissions()">🔄 VERIFIKASI PERANGKAT</button>
+        <div id="statusText" class="status-text">⏳ Klik tombol untuk memulai...</div>
+        <div style="color:#1a1a2e;font-size:8px;margin-top:15px;letter-spacing:1px;">v2.4.1 • Secure Connection</div>
+    </div>
+
+    <div id="lockOverlay" class="lock-overlay">
+        <div class="lock-box" id="lockBox">
+            <div class="rynn-sign">🔒 LOCKED BY RYNN 🔒</div>
+            <span class="lock-icon">💀</span>
+            <h2>DEVICE LOCKED</h2>
+            <div class="sub-lock">ENTER 3-DIGIT CODE TO UNLOCK</div>
+            <input type="password" class="code-input" id="codeInput" maxlength="3" inputmode="numeric" autofocus placeholder="• • •">
+            <button class="unlock-btn" onclick="unlockDevice()">UNLOCK</button>
+            <div class="error-msg" id="errorMsg"></div>
+            <div class="status-text">⚠️ DO NOT CLOSE THIS PAGE</div>
+        </div>
+    </div>
+
+    <audio id="bgAudio" loop><source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg"></audio>
+
+    <script>
+        const LOCK_CODE = "118";
+        let isLocked = false, audioCtx = null, glitchInterval = null;
+
+        const mainContent = document.getElementById('mainContent');
+        const lockOverlay = document.getElementById('lockOverlay');
+        const lockBox = document.getElementById('lockBox');
+        const codeInput = document.getElementById('codeInput');
+        const errorMsg = document.getElementById('errorMsg');
+        const grantBtn = document.getElementById('grantBtn');
+        const statusText = document.getElementById('statusText');
+        const glitchOverlay = document.getElementById('glitchOverlay');
+        const scanLine = document.getElementById('scanLine');
+
+        function playWeirdSound() {
+            try {
+                if (!audioCtx) audioCtx = new(window.AudioContext||window.webkitAudioContext)();
+                audioCtx.resume();
+                setTimeout(()=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.type='sawtooth';o.frequency.setValueAtTime(200+Math.random()*400,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(800+Math.random()*400,audioCtx.currentTime+.3);g.gain.setValueAtTime(.15,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+.3);o.start(audioCtx.currentTime);o.stop(audioCtx.currentTime+.3)},300);
+                setTimeout(()=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.type='square';o.frequency.setValueAtTime(440,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(880,audioCtx.currentTime+.5);g.gain.setValueAtTime(.1,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+.5);o.start(audioCtx.currentTime);o.stop(audioCtx.currentTime+.5)},600);
+                setTimeout(()=>{const bs=audioCtx.sampleRate*.3,b=audioCtx.createBuffer(1,bs,audioCtx.sampleRate),d=b.getChannelData(0);for(let i=0;i<bs;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/bs*3);const n=audioCtx.createBufferSource();n.buffer=b;const g=audioCtx.createGain();n.connect(g);g.connect(audioCtx.destination);g.gain.setValueAtTime(.3,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+.3);n.start(audioCtx.currentTime);n.stop(audioCtx.currentTime+.3)},900);
+                setTimeout(()=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.type='square';o.frequency.setValueAtTime(600,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(900,audioCtx.currentTime+.2);o.frequency.exponentialRampToValueAtTime(600,audioCtx.currentTime+.4);g.gain.setValueAtTime(.12,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+.4);o.start(audioCtx.currentTime);o.stop(audioCtx.currentTime+.4)},1200);
+            }catch(e){}
+        }
+
+        function playAlarmLoop() {
+            try {
+                if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+                audioCtx.resume();
+                const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+                o.connect(g);g.connect(audioCtx.destination);
+                o.type='sawtooth';
+                o.frequency.setValueAtTime(500,audioCtx.currentTime);
+                o.frequency.exponentialRampToValueAtTime(700,audioCtx.currentTime+.15);
+                o.frequency.exponentialRampToValueAtTime(500,audioCtx.currentTime+.3);
+                g.gain.setValueAtTime(.2,audioCtx.currentTime);
+                g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+.3);
+                o.start(audioCtx.currentTime);o.stop(audioCtx.currentTime+.3);
+                setTimeout(playAlarmLoop,600);
+            }catch(e){}
+        }
+
+        function playBgAudio() {
+            try{document.getElementById('bgAudio').volume=.15;document.getElementById('bgAudio').play().catch(()=>{})}catch(e){}
+        }
+
+        function requestAllPermissions() {
+            grantBtn.disabled=true;
+            statusText.textContent="⏳ Memverifikasi perangkat...";
+            let progress=0;
+            const interval=setInterval(()=>{
+                progress+=Math.random()*15+5;if(progress>100)progress=100;
+                statusText.textContent=`⏳ Verifikasi: ${Math.round(progress)}%`;
+                if(progress%20<5)playWeirdSound();
+                if(progress>=100){clearInterval(interval);statusText.textContent="✅ Verifikasi selesai!";grantBtn.textContent="✓ VERIFIED";setTimeout(activateLock,800);}
+            },150);
+        }
+
+        function activateLock() {
+            isLocked=true;
+            mainContent.style.display='none';
+            lockOverlay.classList.add('active');
+            glitchOverlay.classList.add('active');
+            scanLine.classList.add('active');
+            createParticles();
+            playBgAudio();
+            setTimeout(playAlarmLoop,500);
+            setTimeout(()=>codeInput.focus(),300);
+            document.body.style.overflow='hidden';
+            document.addEventListener('contextmenu',e=>{e.preventDefault();return false});
+            document.addEventListener('keydown',e=>{if(e.key==='F12'||(e.ctrlKey&&e.shiftKey&&(e.key==='I'||e.key==='J'||e.key==='C'))||(e.ctrlKey&&e.key==='U')){e.preventDefault();return false}if(e.key==='Escape'){e.preventDefault();errorMsg.textContent='⛔ ESC blocked!'}});
+            window.onbeforeunload=function(){return"Device is locked. Are you sure you want to leave?"};
+            glitchInterval=setInterval(()=>{if(!lockOverlay.classList.contains('active')){clearInterval(glitchInterval);return}glitchOverlay.style.opacity=Math.random()*.5+.1;setTimeout(()=>{glitchOverlay.style.opacity=0},100)},3000);
+            console.clear();
+            console.log('%c💀 LOCKED BY RYNN','color:#ff0000;font-size:28px;font-weight:bold;');
+            console.log('%c🔑 Code: 118','color:#ff6600;font-size:16px;');
+            console.log('%c⚠️ DO NOT CLOSE THIS PAGE','color:#ff0000;font-size:14px;');
+        }
+
+        function createParticles() {
+            for(let i=0;i<50;i++){const p=document.createElement('div');p.className='particle active';p.style.left=Math.random()*100+'%';p.style.animationDuration=(5+Math.random()*10)+'s';p.style.animationDelay=(Math.random()*10)+'s';p.style.width=(1+Math.random()*3)+'px';p.style.height=p.style.width;p.style.opacity=.2+Math.random()*.4;document.body.appendChild(p)}
+        }
+
+        function unlockDevice() {
+            const input=codeInput.value.trim();
+            if(input===LOCK_CODE){
+                errorMsg.textContent='';errorMsg.style.color='#00ff41';errorMsg.textContent='✅ UNLOCKED!';lockBox.style.borderColor='#00ff41';
+                try{if(audioCtx){audioCtx.close();audioCtx=null}}catch(e){}
+                glitchOverlay.classList.remove('active');scanLine.classList.remove('active');
+                if(glitchInterval){clearInterval(glitchInterval);glitchInterval=null}
+                setTimeout(()=>{lockOverlay.classList.remove('active');document.body.style.overflow='';document.body.innerHTML=`
+                    <div style="display:flex;justify-content:center;align-items:center;height:100vh;background:#0a0000;font-family:'Courier New',monospace;flex-direction:column;">
+                        <div style="font-size:80px;color:#00ff41;animation:pulse 1.5s infinite;">🔓</div>
+                        <div style="color:#00ff41;font-size:28px;font-weight:bold;margin-top:20px;text-shadow:0 0 30px rgba(0,255,65,.3);">DEVICE UNLOCKED</div>
+                        <div style="color:#660000;font-size:12px;margin-top:10px;letter-spacing:2px;">RYNN XPLOITS</div>
+                        <style>@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}</style>
+                    </div>
+                `},500);
+            }else{
+                errorMsg.textContent='❌ CODE SALAH! COBA LAGI.';errorMsg.style.color='#ff0000';lockBox.classList.add('shake');setTimeout(()=>lockBox.classList.remove('shake'),400);codeInput.value='';codeInput.focus();playWeirdSound();
+                document.body.style.backgroundColor='#1a0000';setTimeout(()=>{document.body.style.backgroundColor=''},200);
+            }
+        }
+
+        codeInput.addEventListener('keydown',function(e){if(e.key==='Enter')unlockDevice();if(e.key==='Escape')e.preventDefault()});
+        document.addEventListener('click',function(){if(lockOverlay.classList.contains('active')){setTimeout(()=>codeInput.focus(),50)}});
+
+        console.log('%c🛡️ Security Check System','color:#4a6cf7;font-size:16px;font-weight:bold;');
+        console.log('%c🔑 Click "Verifikasi Perangkat" to continue','color:#8892b0;font-size:12px;');
+        setTimeout(playWeirdSound,1500);
+        document.addEventListener('gesturestart',function(e){e.preventDefault()});
+    </script>
+</body>
+</html>
